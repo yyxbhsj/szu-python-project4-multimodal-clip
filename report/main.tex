@@ -1,0 +1,466 @@
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+% 模板来源：https://github.com/ChaoFan996/Experiment-Report-Template-SZU
+% This template can be modified according to the specific requirements of your experiment or project.
+% Produced by: Chao Fan and Kewei Ou, AI School of SZU
+% 本报告在模板的封面、章节结构和批阅页基础上填写项目四内容。
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{Noto Serif CJK SC}
+  {\setCJKmainfont{Noto Serif CJK SC}}
+  {\setCJKmainfont[AutoFakeBold=2.5]{SimSun}}
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{5pt}
+\titlespacing*{\paragraph}{0pt}{5pt plus 1pt minus 1pt}{0.5em}
+\usepackage[hidelinks]{hyperref}
+
+\fancyhf{}
+\fancyhead[C]{}
+\fancyhead[R]{}
+\pagestyle{plain}
+
+\definecolor{myblue}{HTML}{2B5FA8}
+\definecolor{mygray}{HTML}{F2F4F7}
+\definecolor{mygreen}{HTML}{2E7D5B}
+\definecolor{myorange}{HTML}{C2681A}
+
+% 自己实现的部分用红色高亮（课程提交要求）
+\lstdefinestyle{redcode}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize\color{red!85!black},
+  keywordstyle=\color{red}\bfseries,
+  commentstyle=\color{red!90!black},
+  stringstyle=\color{red!75!black},
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{red!55!black},
+  numbersep=4pt,
+  frame=single,
+  rulecolor=\color{red!35},
+  backgroundcolor=\color{red!4},
+  xleftmargin=8pt,
+  xrightmargin=2pt,
+  aboveskip=3pt,
+  belowskip=2pt,
+  lineskip=-1pt,
+  extendedchars=false
+}
+\lstset{style=redcode}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{1pt}
+\sloppy
+
+\begin{document}
+
+% ============================================================
+% 封面页（模板）
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验  \ 报 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{OpenCLIP 双塔图文检索}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文：Objectives
+% ============================================================
+\section{Objectives}
+
+本项目要求只使用 NumPy 与 Pillow、不训练、不调用深度学习框架，补全课程给定的
+OpenCLIP ViT-B/32 图文双塔前向计算与对称对比损失。课程提供了已经微调好的
+\texttt{openclip.npz}（613{,}030{,}292 字节，SHA-256 与 \texttt{CHECKS.json} 一致）
+以及图像预处理、BPE 分词、LayerNorm/GELU 等辅助函数；学生只需补全
+\texttt{image\_encoder.py}、\texttt{text\_encoder.py}、\texttt{clip.py}
+中标注 \texttt{TODO} 的实现。模型把 $224\times224$ 的图片和不超过 77 个 token
+的中文/英文短句分别映射为 512 维\textbf{单位向量}，使同一对图文在同一条的单位球面上
+最近，从而实现文搜图与图搜文。
+
+我给自己定的目标与验收标准是：
+\begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item 9 组 TODO、45 处空位全部实现，并且\textbf{只替换} \texttt{raise NotImplementedError} 所在的行，
+      课程已经给出的每一个 Step、函数、预处理与测试代码都逐字不改；
+\item 用课程 \texttt{test.py} 原样检查：图像向量、文本向量与教师 FP32 参考一致，
+      对比损失正确，并在 10 条精选案例上确认文搜图/图搜文 Top-1 命中 \texttt{expected\_article\_id}；
+\item 中间张量保持 \texttt{float32}，接口泛化到任意 batch 与任意输入（不只对参考数据成立）；
+\item 按 README 可复现，代码与 \LaTeX{} 报告公开在 GitHub，报告正文不超过 5 页。
+\end{enumerate}
+
+最终全部目标达到：\texttt{python -B test.py --check} 输出
+\texttt{PASS: image/text embeddings agree with teacher FP32 reference}、
+\texttt{PASS: symmetric CLIP loss = 1.2921941561216954e-05} 与
+\texttt{Passed 10/10 curated examples}；额外的独立复核 20/20 通过。
+
+% ============================================================
+% 正文：Overview
+% ============================================================
+\section{Overview}
+
+系统结构如图~\ref{fig:arch}，整体是两条并行前向的 Transformer 塔，在最后用一次矩阵乘法做匹配。
+\paragraph{图像塔.} 输入 $[B,3,224,224]$。先按 $32\times32$ 无重叠切块，得到 $7\times7=49$ 个 patch，
+每个 patch 按 $C,H,W$ 展平成 3072 维，即 $[B,49,3072]$；用无 bias 的卷积权重
+$W_{\text{patch}}\in\mathbb{R}^{768\times3072}$ 做线性投影得到 $[B,49,768]$，
+再把一个可学习的 CLS token 放到序列最前面并加上位置编码（含 CLS 共 50 个位置），
+得到 $[B,50,768]$。经过 \texttt{ln\_pre}、12 层 pre-LN Transformer（宽 768，12 头 $\times$ 64 维，
+MLP 隐层 3072，\textbf{无因果掩码}，因为图像 patch 之间可以互相看见）后，只取第 0 个 CLS 行
+做 \texttt{ln\_post}，再用 \texttt{visual.proj} $[768,512]$ 投影并通过 $L_2$ 归一化得到
+$E\in\mathbb{R}^{B\times512}$。
+
+\paragraph{文本塔.} 输入为 BPE token 序列 $[B,77]$，词表大小 49{,}408（含首尾特殊 token），
+不足 77 用 PAD 补齐。嵌入矩阵查表并加上学习到的位置编码 $[77,512]$，过 12 层预归一化
+Transformer（宽 512，8 头 $\times$ 64 维，MLP 隐层 2048），但注意力必须带\textbf{因果掩码}，
+即位置 $i$ 只能看 $0\ldots i-1$ $+$ 自己；这样 EOT 之后填充的 PAD 不会污染句子表示。
+取 \texttt{ln\_final} 后每行中\textbf{第一个}结束符 EOT（id 49407）位置的 512 维向量，
+用 \texttt{text\_projection} $[512,512]$（已给出，无需转置）投影并做 $L_2$ 归一化得
+$T\in\mathbb{R}^{B\times512}$。
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  node distance=2.2mm,
+  r/.style={draw=red!70!black, fill=red!8, rounded corners=1.5pt, align=center, inner sep=2pt, minimum height=7.4mm, text width=2.22cm},
+  g/.style={draw=mygreen!55, fill=mygreen!6, rounded corners=1.5pt, align=center, inner sep=2pt, minimum height=7.4mm, text width=2.22cm},
+  a/.style={-{Latex[length=1.4mm]}, draw=black!60, line width=0.45pt}
+]
+% 图像塔
+\node[g] (i0) {图像\\$3\times224\times224$};
+\node[g, right=of i0] (i1) {缩放/裁剪\\归一化（已给）};
+\node[r, right=of i1] (i2) {patchify\\$49\times3072$};
+\node[r, right=of i2] (i3) {patch 投影\\+CLS+位置编码};
+\node[r, right=of i3] (i4) {12 层 pre-LN\\ViT（无掩码）};
+\node[r, right=of i4] (i5) {CLS$\to$LN\\$\to W_{\text{proj}}$};
+\node[r, right=of i5] (E) {$E\in\mathbb{R}^{N\times512}$\\L2 归一化};
+\draw[a] (i0)--(i1); \draw[a] (i1)--(i2); \draw[a] (i2)--(i3);
+\draw[a] (i3)--(i4); \draw[a] (i4)--(i5); \draw[a] (i5)--(E);
+% 文本塔
+\node[g, below=6mm of i0] (t0) {文本\\$\le 77$ token};
+\node[g, right=of t0] (t1) {BPE+词嵌入\\+位置编码（已给）};
+\node[r, right=of t1] (t2) {12 层\textbf{因果}\\ViT};
+\node[r, right=of t2] (t3) {第一个 EOT\\$\to$ LN};
+\node[r, right=of t3] (t4) {$\to W_{\text{proj}}$\\L2 归一化};
+\node[r, right=of t4] (T) {$T\in\mathbb{R}^{M\times512}$};
+\draw[a] (t0)--(t1); \draw[a] (t1)--(t2); \draw[a] (t2)--(t3);
+\draw[a] (t3)--(t4); \draw[a] (t4)--(T);
+% 合并与检索
+\node[r, below=5.5mm of t2, text width=5.6cm] (S) {$S=E T^{\top}\in\mathbb{R}^{N\times M}$\\余弦分数：单位向量点积};
+\draw[a] (T.south) -- ++(0,-0.28) -| (S.north east);
+\draw[a] (E.south) -- ++(0,-0.28) -| (S.north west);
+\node[r, below left=4.5mm and 1mm of S, text width=5.4cm] (L) {对称 InfoNCE：$\tfrac{1}{2}(\mathcal{L}_{i\to t}+\mathcal{L}_{t\to i})$};
+\node[r, below right=4.5mm and 1mm of S, text width=5.4cm] (K) {按行稳定排序 Top-$K$\\返回行号、分数、原图/原文};
+\draw[a] (S.south) -- ++(0,-0.16) -| (L.north);
+\draw[a] (S.south) -- ++(0,-0.16) -| (K.north);
+\end{tikzpicture}}
+\caption{OpenCLIP 图文双塔与检索结构。\textbf{红底}为本项目编写的 TODO 实现（图像塔 34 处 + 文本塔 4 处 + 匹配与损失 7 处）；\textbf{绿底}为课程已给的预处理/辅助装配。}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{相似度、损失与排序.} 图像 $E_{N\times512}$ 与文本 $T_{M\times512}$ 都已归一化，故
+$S=E T^{\top}$ 的每个元素就是余弦相似度，$S_{ij}\in[-1,1]$；给定一批 $B$ 对配对样本时
+$M=N=B$，对角元是正样本。设可学习温度参数的指数 $s=\exp(\texttt{logit\_scale})$，
+logits 为 $s\cdot S$，对称损失定义为
+\[
+\mathcal{L}_{i\to t}=-\frac{1}{B}\sum_{i=1}^{B}
+\log\frac{\exp(s S_{ii})}{\sum_{j=1}^{B}\exp(s S_{ij})},\qquad
+\mathcal{L}=\frac{\mathcal{L}_{i\to t}+\mathcal{L}_{t\to i}}{2},
+\]
+其中 $\mathcal{L}_{t\to i}$ 用 $S^{\top}$ 同样按行计算。课程给了第 4 步的循环骨架
+\texttt{for direction in (logits, logits.T)} 与第 5 步的减行最大值，本项目按骨架补齐其余步骤；
+推理时直接对 $S$ 的行按分数\textbf{稳定降序}排序取前 $K$ 个下标即可，分数相同则保留原顺序。
+
+% ============================================================
+% 正文：Implementations
+% ============================================================
+\section{Implementations}
+
+\paragraph{代码组织.} 课程骨架在三个文件里留下 9 组 TODO、共 45 个
+\texttt{raise NotImplementedError} 空位：\texttt{image\_encoder.py} 34 个、
+\texttt{text\_encoder.py} 4 个、\texttt{clip.py} 7 个。提交的实现放在 \texttt{image\_encoder.py}、
+\texttt{text\_encoder.py}、\texttt{clip.py}（与课程文件同名，直接拷回即可运行）。
+所有 \texttt{(provided)} 标记的代码、docstring、注释、变量名与课程辅助文件保持逐字不变；
+我只在空位处写实现，并在其上方用中文注释说明\textbf{为什么}这样做。
+表~\ref{tab:todo} 给出 9 组实现的对应关系与形状变化。
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}l l p{7.9cm} l@{}}
+\toprule
+组号 & 文件 & 实现内容 & 形状变化 \\
+\midrule
+TODO-01 & image\_encoder & \texttt{patchify}：切成 7$\times$7 个 patch 并展平 $C,H,W$ & $[B,3,224,224]\to[B,49,3072]$ \\
+TODO-02 & image\_encoder & \texttt{split\_heads}：分成 $H$ 个头并移到 token 前 & $[B,L,D]\to[B,H,L,64]$ \\
+TODO-03 & image\_encoder & 注意力：QKV 投影、缩放点积、softmax、并头、输出投影 & $[B,L,D]\to[B,L,D]$ \\
+TODO-04 & image\_encoder & pre-LN 块：两条残差、GELU MLP（因果掩码已给） & $[B,L,D]\to[B,L,D]$ \\
+TODO-05 & image\_encoder & patch 投影、拼 CLS 在前、加位置编码 & $[B,3,224,224]\to[B,50,768]$ \\
+TODO-06 & image\_encoder & \texttt{ln\_pre}、12 层（非因果）、CLS 池化、投影、L2 & $[B,50,768]\to[B,512]$ \\
+TODO-07 & text\_encoder & 12 层因果编码、首个 EOT 池化、投影、L2 & $[B,77]\to[B,512]$ \\
+TODO-08 & clip & \texttt{similarity}：文本转置后与图像矩阵乘 & $[N,512],[M,512]\to[N,M]$ \\
+TODO-09 & clip & 对称 InfoNCE：缩放、log-sum-exp、两方向平均 & 标量损失 \\
+\bottomrule
+\end{tabular}
+\caption{九组 TODO 的实现内容与张量形状}
+\label{tab:todo}
+\end{table}
+
+\paragraph{实现要点.} （1）\textbf{权重布局}：OpenAI/OpenCLIP 的线性权重是 $[out,in]$，
+所以 QKV、输出投影、MLP、patch 投影都是 \texttt{x @ W.T + b}；但 \texttt{visual.proj}
+与 \texttt{text\_projection} 的保存布局已是 $[in,out]$，必须直接乘、不能再转置。
+（2）\textbf{头拆分}：768 维特征按连续 64 维分给 12 个头，所以先
+\texttt{reshape(B,L,H,64)}，再 \texttt{transpose(0,2,1,3)} 变成 $[B,H,L,64]$，
+矩阵乘自动对每个头并行；合并时逆操作 \texttt{transpose(0,2,1,3).reshape(B,L,D)}。
+（3）\textbf{数值稳定}：QK 点积除以 $\sqrt{64}=8$ 前先存
+\texttt{scale = np.float32(1.0/math.sqrt(head\_dim))} 再相乘；若写成 \texttt{/ np.sqrt(...)}，
+NumPy 2 的标量提升会把整批张量偷偷变成 \texttt{float64}，违反契约。softmax 前每行减最大值，
+log-sum-exp 时同样平移，数学结果不变而不会 \texttt{exp} 溢出。
+（4）\textbf{池化}：文本用第一个 EOT 位置（不能用 \texttt{argmax}），图像用第 0 个 CLS 位置；
+两者输出后再用 $L_2$ 归一化把长度压到 1，故检索只需一次矩阵乘。
+
+\paragraph{关键代码（红色 = 本项目自己写的部分）.} 以下摘录注意力、EOT 池化与对称损失的空位实现；
+可以对照上传目录中带逐行中文注释的完整源码阅读。
+
+% ----- 红框代码1：注意力 & 文本池化（摘录） -----
+\begin{lstlisting}[float=htbp,caption={图像塔：TODO-03 多头注意力（摘录，红字为新增实现）},label={lst:attn}]
+q, k, v = np.split(qkv, 3, axis=-1)          # 沿最后一维三等分
+q = self.split_heads(q); k = self.split_heads(k); v = self.split_heads(v)
+k_transposed = k.transpose(0, 1, 3, 2)       # [B,H,L,64] -> [B,H,64,L]
+scale = np.float32(1.0 / math.sqrt(self.head_dim))
+scores = q @ k_transposed * scale
+row_max = scores.max(axis=-1, keepdims=True)
+exponentials = np.exp(scores - row_max)
+probabilities = exponentials / exponentials.sum(axis=-1, keepdims=True)
+context = probabilities @ v                  # 每头加权求和
+merged = context.transpose(0, 2, 1, 3).reshape(batch, length, width)
+return merged @ self.out_weight.T + self.out_bias
+\end{lstlisting}
+
+\begin{lstlisting}[float=htbp,caption={文本塔与损失：EOT 池化、投影（合并在同一文件）与 TODO-09 对称 InfoNCE},label={lst:textloss}]
+# text_encoder.py  (TODO-07：Step 2 因果层；Step 4-6 首个 EOT 池化与投影)
+for block in self.blocks:
+    x = block(x, causal=True)
+eot = 49407
+positions = []
+for row in tokens:
+    positions.append(int(np.flatnonzero(row == eot)[0]))
+pooled = x[np.arange(x.shape[0]), positions]
+output = pooled @ self.projection
+
+# clip.py  (TODO-09；for 循环骨架与 Step 5 平移是课程已给，其余为新增)
+for direction in (logits, logits.T):
+    row_max = direction.max(axis=1, keepdims=True)
+    shifted = direction - row_max
+    exponentials = np.exp(shifted); sums = exponentials.sum(axis=1)
+    correct = np.arange(direction.shape[0])
+    row_losses = np.log(sums) - shifted[correct, correct]
+    losses.append(float(row_losses.mean()))
+return (losses[0] + losses[1]) / 2.0
+\end{lstlisting}
+
+% ============================================================
+% 正文：Results
+% ============================================================
+\section{Results}
+
+验证环境为 Windows、Python 3.13.9、NumPy 2.3.5、Pillow 12.0.0，纯 CPU。
+课程 \texttt{test.py} 未改一行：验证时只是把三个提交文件按原模块名加载后
+直接调用它。运行约 36 秒后退出码 0，完整输出见 \texttt{README.md}，
+汇总见表~\ref{tab:res}。
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+检查项 & 参考值 & 本机结果 & 结论 \\
+\midrule
+预处理 token & reference.npz & 完全相等（形状 $(10,77)$） & 通过 \\
+图像向量 & 教师 FP32 & 最大绝对误差 $2.76\times10^{-7}$ & 通过（容差 $5\times10^{-5}$）\\
+文本向量 & 教师 FP32 & 最大绝对误差 $2.68\times10^{-7}$ & 通过（容差 $5\times10^{-4}$）\\
+对称对比损失 & 解析正确性检查 & $1.2921941561216954\times10^{-5}$，有限非负 & 通过 \\
+十个检索用例 & \texttt{expected\_article\_id} & Top-1 命中 10/10，分数 0.74$\sim$0.81 & 通过 \\
+\bottomrule
+\end{tabular}
+\caption{课程脚本数值与检索验证结果}
+\label{tab:res}
+\end{table}
+
+\begin{lstlisting}[numbers=none]
+PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.2921941561216954e-05
+T2I-01 ... T2I-05 PASS ; I2T-01 ... I2T-05 PASS
+Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
+\end{lstlisting}
+
+除课程脚本外，我还用一套不依赖参考浮点数的独立复核脚本检查了实现，
+20 项全部通过：自写注意力/TransformerBlock 与逐头显式循环的朴素实现误差 $2.95\times10^{-7}$／$2.72\times10^{-7}$；
+温度 $s=12$ 时的损失与 \texttt{logsumexp} 手算值相对误差 $1.44\times10^{-7}$，换成 $s=10^4$ 仍为 $1.40\times10^{-7}$；
+两个方向损失对称；文本塔篡改 EOT 之后的 token 不改变结果（因果性），而图像塔同一输入在不同 batch
+中输出一致（无跨样本依赖）；随机初始化下文本、图像输出形状 $[B,512]$、dtype \texttt{float32}、范数
+$1.0000000$；稳定排序在并列分数下保持原下标；连续两次运行逐位一致。性能上单句编码 1.34 s、
+单图编码 1.95 s，其中 GELU 约占 10\%$\sim$15\%，其余主要是大矩阵乘与 softmax。
+
+% ============================================================
+% 正文：Discussion
+% ============================================================
+\section{Discussion}
+
+\paragraph{一次真实的调试：从 $5.9\times10^{-3}$ 到 $2.8\times10^{-7}$.}
+第一次跑 \texttt{--check} 时脚本停在图像向量的断言：误差 $5.88\times10^{-3}$，容差 $5\times10^{-5}$；
+而文本侧只有 $10^{-7}$ 量级。两塔共用同一套注意力和 LayerNorm，这提示算法实现本身未必有错。
+我先确认权重 SHA-256 与 \texttt{CHECKS.json} 一致，再用 P1 课程目录里教师保存的逐阶段张量
+（\texttt{patches}、\texttt{input\_tokens}、\texttt{last\_tokens}、\texttt{output\_tokens}）作输入，
+把自己的图像塔逐层比对：从输入 token 到最后向量误差都在 $10^{-7}\sim10^{-4}$ 的容差内，
+证明网络层与权重方向、patch 顺序都正确，问题只可能在“喂进去的像素”。
+进一步做灵敏度实验：在教师像素上加 $\pm0.5$ 灰度级噪声，末层输出就偏 $7.6\times10^{-2}$；
+只加 $\pm0.05$ 也偏 $6.1\times10^{-3}$——12 层网络会把输入差异放大约两个数量级。
+最后把自己的预处理路径与课程 \texttt{preprocess\_image.py} 对照，发现早期草稿重写了
+缩放取整（\texttt{round} 与课程 \texttt{int} 相差 1 像素时平均偏差 4.98 个灰度级）。
+改为直接调用课程已给的 \texttt{PreprocessImage} 后，误差立刻降到 $2.76\times10^{-7}$。
+结论：$5\times10^{-5}$ 是“输入必须逐像素一致”的约束，不是算法精度上限；在正确实现下
+误差比容差小两三个数量级，而擅自替换预处理哪怕只差半个灰度级也无法通过。
+
+\paragraph{另一个值得记住的坑：NumPy 2 的标量提升.}
+最初把注意力缩放写成 \texttt{q @ k.T / np.sqrt(self.head\_dim)}，数值结果看起来正确，
+但 dtype 变成了 \texttt{float64}，违反“所有中间张量保持 float32”的约定。
+原因是 NumPy 2 的 NEP 50 规则：\texttt{float32} 数组遇 Python float 做除法时结果提升。
+改为预先存好的 \texttt{np.float32} 系数做乘法后，全链路恢复 \texttt{float32}。
+这也是我坚持每完成一组就核对形状、dtype 与数值，而不是只看最后输出的原因。
+
+\paragraph{关于检索结果.} 十个用例的 Top-1 全部命中，但这是一个只有 10 个候选的小型精选集，
+课程 README 也提醒它\textbf{不是数据集准确率}。因此我只用它验证接口与训练语义，不把它夸大成模型性能；
+真正的能力来自课程已训练好的 6 亿字节权重，本项目完成的是推理管线的复现与数值校验。
+
+\paragraph{局限与可改进.} 本实现只做前向推理，未实现反向传播，无法微调 $\texttt{logit\_scale}$；
+整批 $B$ 同时进 12 层注意力的 $O(B L^2)$ 在更大规模时需分块；也可把权重转为 float16
+或用矩阵化优化换取速度（但须保持与 FP32 参考的容差）。当前版本优先保证清晰与正确。
+
+\paragraph{复现与提交.} 依赖仅 \texttt{numpy>=1.24}、\texttt{Pillow>=10}，CPU 即可。
+把 \texttt{image\_encoder.py}、\texttt{text\_encoder.py}、\texttt{clip.py}
+按原文件名拷入解压后的学生目录（即覆盖同名文件，建议先备份原文件），运行
+\texttt{python -B test.py --check} 即可复现；
+详细步骤、预期输出与验证记录见根目录 \texttt{README.md}。课程要求以报告 + GitHub 链接提交，代码、报告
+\LaTeX{} 源码与 PDF 已放在仓库：
+
+\noindent\url{https://github.com/yyxbhsj/szu-python-project4-multimodal-clip}
+
+\noindent 课程原始数据（\texttt{openclip.npz} 613 MB、\texttt{data.csv}、\texttt{demo\_data}）不随仓库分发，
+请从课程包获取，其 SHA-256 为 \texttt{462e4388}\ldots\texttt{a964bd}（完整值见 \texttt{CHECKS.json}）。
+
+\begin{thebibliography}{9}
+\bibitem{radford} A. Radford et al., \emph{Learning Transferable Visual Models From Natural Language Supervision}, ICML 2021.
+\bibitem{openclip} OpenCLIP: \url{https://github.com/mlfoundations/open_clip}.
+\bibitem{szu} SZU Experiment Report Template: \url{https://github.com/ChaoFan996/Experiment-Report-Template-SZU}.
+\end{thebibliography}
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页（模板）
+% ============================================================
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+\vspace{1cm}
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+\vspace{1cm}
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+\hfill
+\textbf{年}\quad\quad \textbf{月}\quad\quad \textbf{日}\quad
+\vspace{1cm}
+\noindent \textbf{备注：}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}
