@@ -1,3 +1,4 @@
+% !TeX program = xelatex
 % ============================================================
 %  深圳大学实验报告模板（SZU Experiment Report Template）
 % 模板来源：https://github.com/ChaoFan996/Experiment-Report-Template-SZU
@@ -13,9 +14,12 @@
 % ----------------------------
 \usepackage{fontspec}
 \usepackage{xeCJK}
+% Keep the local Windows font when present, but fall back to FandolSong (bundled with TeX Live/Overleaf).
 \IfFontExistsTF{Noto Serif CJK SC}
   {\setCJKmainfont{Noto Serif CJK SC}}
-  {\setCJKmainfont[AutoFakeBold=2.5]{SimSun}}
+  {\IfFontExistsTF{SimSun}
+    {\setCJKmainfont[AutoFakeBold=2.5]{SimSun}}
+    {\setCJKmainfont[AutoFakeBold=2.5]{FandolSong-Regular.otf}}}
 
 % ----------------------------
 % 页面设置与常用宏包
@@ -102,22 +106,22 @@
 \underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
-\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{指导教师}}
 \underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
-\underline{\makebox[3cm][c]{}}
+\underline{\makebox[3cm][c]{游鸿华}}
 \hspace{0.5cm}
 \textbf{学号}
-\underline{\makebox[3cm][c]{}}}\\[0.5cm]
+\underline{\makebox[3cm][c]{2025681035}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{实验时间}}
-\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+\underline{\makebox[8cm][c]{2026/12/16}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{提交时间}}
-\underline{\makebox[8cm][c]{}}}\\[1.5cm]
+\underline{\makebox[8cm][c]{2026/12/16}}}\\[1.5cm]
 
     \vfill
     \Large{\textbf{教务处制}}
