@@ -5,6 +5,78 @@
 - 报告：`实验报告_OpenCLIP双塔图文检索.pdf`（SZU 实验报告 LaTeX 模板，共 6 页：封面 1 + **正文 4** + 指导教师批阅页 1；要求在正文 5 页以内）
 - 报告 LaTeX 源码：`report/main.tex`（XeLaTeX）
 - GitHub：<https://github.com/yyxbhsj/szu-python-project4-multimodal-clip>
+- 可直接使用的网页：**<http://127.0.0.1:8000>**（本地已启动；重启方法见下方「网页演示」）
+
+## 网页演示：OpenCLIP Studio
+
+除命令行 `test.py` 外，本项目还提供一个**可直接打开、可输入、可上传图片的本地网页**。它不是静态截图或只展示固定结果的样板：浏览器里的每次查询都会调用真实的 NumPy 双塔前向。
+
+**当前演示地址：<http://127.0.0.1:8000>**（只监听本机回环地址，不对外网开放）。
+
+### 能做什么
+
+| 功能 | 使用方式 | 背后真正执行的计算 |
+| --- | --- | --- |
+| 文搜图（自由输入） | 在「文搜图」输入英文描述，点「开始检索」 | BPE 分词 → 因果文本塔 → 归一化文本向量 → 与图库 10 个图像向量做余弦相似度 → 稳定降序取 Top-5 |
+| 文搜图（官方样例） | 点 T2I-01 ~ T2I-05 或 5 条自然短句 | 同上；官方样例额外显示「Top-1 命中」标记 |
+| 图搜文（从图库选） | 切到「图搜文」，点击 5 张精选图片之一 | 复用启动时算好的图像向量 → 与 10 条真实 caption 相似度矩阵乘 → Top-5 描述；点下去几乎即时 |
+| 图搜文（上传 / 拖入图片） | 切到「图搜文」，点虚线框选图，或把 JPG/PNG/WEBP/BMP/GIF/TIFF 拖进去 | Pillow 解码与课程预处理 → 图像塔**现场前向** → L2 归一化 → 与真实 caption 比较；返回 Top-5 及分数 |
+
+界面会显示：Top-5 图片/描述、**4 位小数余弦相似度**、相对分数条形图、当次编码耗时，以及输入过长/为空、文件过大或损坏等中文错误提示。输入为空时不会发出请求；图片上传上限 10 MB，只在内存处理、不写入磁盘，也不上传到任何外部服务。
+
+### 启动 / 重启
+
+**最简单**：双击本目录的 `启动网页演示.cmd`，等待终端打印「OpenCLIP Studio」后浏览器会自动打开 <http://127.0.0.1:8000>。终端窗口请不要关闭；按 `Ctrl+C` 停止。
+
+或手动在 `project4上传` 目录运行：
+
+```powershell
+python -m pip install -r requirements.txt
+python -X utf8 webapp/app.py --host 127.0.0.1 --port 8000 --open-browser
+```
+
+- 不需要安装 FastAPI / Flask / Gradio / Node：`webapp/app.py` 只用 Python 标准库的 `http.server` 提供静态页面与 JSON API，模型仍然是 `webapp/static/..` 加载的课程辅助模块 + 本项目的 `image_encoder.py`、`text_encoder.py`、`clip.py`。
+- 需要约 613 MB 的 `openclip.npz`、训练好的模型和课程 `demo_data/`。默认自动寻找同级 `project4/student/project4-multimodal-student`；若课程包在别处：`--course-dir "D:\路径\project4-multimodal-student"`，或设置环境变量 `P4_COURSE_DIR`。
+- 第一次启动会为图库 10 张图片生成 10 条 caption 的 512 维向量并缓存到 `webapp/.cache/gallery_embeddings.npz`（绑定权重/数据哈希，数据变了自动重建）。纯 NumPy 在 CPU 上首次可能约 1 分钟；本机已生成缓存，**再次启动约 1 秒**。
+- 本机实测（Windows，CPU，Python 3.14.0 / NumPy 2.2.6 / Pillow 12.0.0）：自由文本一次约 **3.1–3.9 秒**，自定义上传一次约 **4.4–5.3 秒**（含图像塔 12 层前向），点图库预计算向量即时（< 1 ms 排序）。不同机器耗时会变。
+- `--warmup-only` 可提前建缓存后退出，适合上课前预热；`--port`、`--quiet` 可选；`--host 0.0.0.0` 才会对局域网开放（本演示默认只给本机用）。
+
+### 网页目录
+
+```
+project4上传/
+├── 启动网页演示.cmd                  # 双击启动并打开浏览器
+└── webapp/
+    ├── app.py                        # 标准库 HTTP 服务 + NumPy 推理服务 + 图库向量缓存
+    ├── static/
+    │   ├── index.html                # 语义化页面：文搜图 / 图搜文 / 上传 / 图库 / 结果
+    │   ├── styles.css                # 桌面与手机响应式样式，全部本地资源零 CDN
+    │   ├── app.js                    # 原生 JS：真实 API 调用、拖拽上传、加载/错误/徽章/条形图
+    │   └── favicon.svg
+    ├── tests/browser_smoke.mjs       # 真实浏览器冒烟测试（Edge/Chrome DevTools 协议）
+    └── docs/
+        ├── smoke-report.json         # 22 项检查的机器可读结果
+        └── screenshots/              # 桌面/手机、文搜图/图搜文/上传结果截图
+```
+
+### 网页接口与验收
+
+| 接口 | 作用 |
+| --- | --- |
+| `GET /api/bootstrap` | 前端初始化：模型/运行时信息、10 条文本样例、5 个图像样例、图库元数据 |
+| `GET /api/health` | 健康检查，返回 `ready:true` 与图库数量 |
+| `POST /api/search/text` | JSON `{"query":"a panda relaxing at a zoo"}` → Top-5 图片、匹配 caption、`score`、`latency_ms` |
+| `POST /api/search/image` | JSON `{"index":7}` 用预计算图像向量；或直接发图片二进制（`X-Filename`）走真实上传编码 → Top-5 描述 |
+
+网页与模型已用**真实 Edge 无头浏览器**（非 mock）走完主流程，脚本 `webapp/tests/browser_smoke.mjs` 检查 22 项全过、浏览器控制台零报错；记录在 `webapp/docs/smoke-report.json`。关键验收数据：
+
+- 首屏显示「推理引擎已就绪 · CPU · NumPy」、10 张图库、5 个官方样例、5 条自由短句；桌面 1440px 与手机 390px 均无横向溢出。
+- 自由输入 `a panda relaxing at a zoo` → Top-1 为成都大熊猫图，分数 **0.7636**；其余四条分别为冰淇淋 0.5528、湿地候鸟 0.5382、画作修复 0.5329、复古汽车 0.5240。
+- 点官方 T2I-02 → 测试文本塔现场编码，Top-1 命中冰淇淋图，分数 **0.7938**，徽章显示「✓ 精选样例 Top-1 命中」。
+- 点图库里的熊猫 → Top-1 为它自己的 caption，分数 **0.8119**，即时返回。
+- 通过真实 file input 上传熊猫 JPG（非索引）→ 预览正常、Top-5 分数 **0.8119 / 0.5867 / 0.5820 / 0.5536 / 0.5479**，与图库缓存路径一致；输入空文本得到中文提示而不是报错崩溃。
+
+> 网页仍只展示课程提供的 **10 张小规模演示图库**；官方十个样例 Top-1 全命中说明接口与语义对齐正确，不代表大规模召回率。相似度条仅用于同一次查询内部相对比较。
 
 ## 提交内容
 
@@ -15,6 +87,8 @@ project4上传/
 ├── image_encoder.py                   # TODO-01 ~ TODO-06：ViT-B/32 图像塔
 ├── text_encoder.py                    # TODO-07：因果文本塔 + EOT 池化
 ├── clip.py                            # TODO-08 相似度、TODO-09 对称 InfoNCE
+├── webapp/                            # 可实际交互的本地网页（见上一节）
+├── 启动网页演示.cmd                   # 双击启动网页
 ├── requirements.txt                   # numpy>=1.24, Pillow>=10
 └── README.md
 ```
