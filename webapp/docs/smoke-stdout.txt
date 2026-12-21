@@ -1,0 +1,129 @@
+{
+  "checks": 22,
+  "passed": 22,
+  "snapshots": {
+    "initial": {
+      "title": "OpenCLIP Studio · 图文检索现场演示",
+      "status": "推理引擎已就绪 · CPU · NumPy",
+      "gallery": 5,
+      "examples": 5,
+      "shortcuts": 5,
+      "starter": "a panda relaxing at a zoo",
+      "footer": "OpenCLIP ViT-B/32（纯 NumPy 前向） · Python 3.14.0 · NumPy 2.2.6 · Pillow 12.0.0",
+      "horizontalOverflow": false
+    },
+    "textSearch": {
+      "heading": "文搜图 · Top-5 最相似图片",
+      "timing": "编码 + 排序 3.19 s",
+      "query": "“a panda relaxing at a zoo”",
+      "firstId": "n24_017ea726-ccc3-5ace-840d-11dac408bbea",
+      "firstHeadline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine",
+      "cards": [
+        {
+          "id": "n24_017ea726-ccc3-5ace-840d-11dac408bbea",
+          "headline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine",
+          "score": "0.7636",
+          "imageLoaded": true
+        },
+        {
+          "id": "n24_0001e992-dc11-5150-88f8-950f63d314c1",
+          "headline": "Celebrating America, Scoop by Frosty Scoop",
+          "score": "0.5528",
+          "imageLoaded": true
+        },
+        {
+          "id": "n24_0765c4df-9090-5263-89d6-609b7c035f9d",
+          "headline": "Using the Airbnb Model to Protect the Environment",
+          "score": "0.5382",
+          "imageLoaded": true
+        },
+        {
+          "id": "n24_03abf0c4-9202-55fc-abf2-2e2f3427b322",
+          "headline": "Preserving the Past for Museum Visitors of the Future",
+          "score": "0.5329",
+          "imageLoaded": true
+        },
+        {
+          "id": "n24_013f8125-c120-525a-89c1-e12d6ae07bc6",
+          "headline": "Weekend Auto Calendar: Pebble, Pebble Everywhere",
+          "score": "0.5240",
+          "imageLoaded": true
+        }
+      ],
+      "chartRows": 5
+    },
+    "curatedText": {
+      "badge": "✓ 精选样例 Top-1 命中",
+      "hitClass": true,
+      "id": "n24_0001e992-dc11-5150-88f8-950f63d314c1",
+      "score": "0.7938",
+      "queryLength": 213
+    },
+    "gallerySearch": {
+      "heading": "图搜文 · Top-5 最相似描述",
+      "badge": "✓ 精选样例 Top-1 命中",
+      "timing": "复用预计算向量 · 即时排序",
+      "kicker": "查询图片",
+      "firstId": "n24_017ea726-ccc3-5ace-840d-11dac408bbea",
+      "firstHeadline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine",
+      "cards": [
+        {
+          "id": "n24_017ea726-ccc3-5ace-840d-11dac408bbea",
+          "score": "0.8119"
+        },
+        {
+          "id": "n24_0001e992-dc11-5150-88f8-950f63d314c1",
+          "score": "0.5867"
+        },
+        {
+          "id": "n24_03abf0c4-9202-55fc-abf2-2e2f3427b322",
+          "score": "0.5820"
+        },
+        {
+          "id": "n24_01dd13ff-83c5-58ce-a321-018c6ae986e5",
+          "score": "0.5536"
+        },
+        {
+          "id": "n24_020d509f-5f3d-5715-8d16-acafa9d4a034",
+          "score": "0.5479"
+        }
+      ]
+    },
+    "uploadSearch": {
+      "heading": "图搜文 · Top-5 最相似描述",
+      "badge": "自选图片 · 自由检索",
+      "timing": "编码 + 排序 4.40 s",
+      "kicker": "上传图片",
+      "meta": "n24_017ea726-ccc3-5ace-840d-11dac408bbea.jpg",
+      "previewVisible": true,
+      "previewLoaded": true,
+      "firstId": "n24_017ea726-ccc3-5ace-840d-11dac408bbea",
+      "firstHeadline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine",
+      "scores": [
+        "0.8119",
+        "0.5867",
+        "0.5820",
+        "0.5536",
+        "0.5479"
+      ]
+    },
+    "emptyError": {
+      "title": "还没有输入描述",
+      "message": "请先输入一句英文描述，或点击一个精选演示语句。"
+    },
+    "mobile": {
+      "width": 390,
+      "scrollWidth": 390,
+      "status": "推理引擎已就绪 · CPU · NumPy",
+      "galleryCards": 5,
+      "textareaHeight": 96
+    },
+    "mobileImage": {
+      "width": 390,
+      "scrollWidth": 390,
+      "cards": 5
+    }
+  },
+  "consoleErrors": []
+}
+
