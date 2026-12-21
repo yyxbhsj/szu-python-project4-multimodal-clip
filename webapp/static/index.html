@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Project 4：用纯 NumPy 实现的 OpenCLIP ViT-B/32 图文双塔，现场演示文搜图与图搜文。">
+  <title>OpenCLIP Studio · 图文检索现场演示</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="OpenCLIP Studio 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none"><rect x="3" y="4" width="14" height="14" rx="4" stroke="currentColor" stroke-width="2.4"/><rect x="19" y="18" width="14" height="14" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M17 11h5a3 3 0 0 1 3 3v4M19 25h-5a3 3 0 0 1-3-3v-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-copy"><strong>OpenCLIP Studio</strong><small>PROJECT 04 · 多模态检索</small></span>
+      </a>
+      <div class="top-status" id="server-status" role="status">
+        <span class="status-dot"></span><span id="status-text">正在连接 NumPy 推理引擎…</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-glow glow-one" aria-hidden="true"></div>
+    <div class="hero-glow glow-two" aria-hidden="true"></div>
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <p class="hero-eyebrow"><span>IMAGE</span><b>×</b><span>TEXT</span><i></i>PURE NUMPY DUAL TOWER</p>
+      <h1>用一句话，<span class="hero-title-rest"><em>找到</em>那张图。</span></h1>
+      <p class="hero-lead">同一座单位球面，连接视觉与语言。纯 NumPy 实现的 <strong>OpenCLIP ViT-B/32</strong> 双塔，让图片与文字在 512 维空间中彼此找到。</p>
+      <div class="hero-stats" aria-label="模型规格">
+        <div class="stat"><strong>512<small>D</small></strong><span>共享嵌入空间</span></div>
+        <div class="stat"><strong>12 + 12</strong><span>视觉 / 文本层</span></div>
+        <div class="stat"><strong id="stat-gallery">10</strong><span>本地演示图库</span></div>
+        <div class="stat"><strong>0<small>个</small></strong><span>PyTorch 依赖</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="page">
+    <section class="studio" id="studio" data-mode="text" aria-label="检索工作台">
+      <div class="tabs" role="tablist" aria-label="检索方向">
+        <button class="tab active" id="tab-text" data-mode="text" role="tab" aria-selected="true" aria-controls="panel-text" type="button">
+          <span class="tab-badge">T→I</span>
+          <span class="tab-copy"><strong>文搜图</strong><small>输入一句话，找到对应的图片</small></span>
+        </button>
+        <button class="tab" id="tab-image" data-mode="image" role="tab" aria-selected="false" aria-controls="panel-image" tabindex="-1" type="button">
+          <span class="tab-badge">I→T</span>
+          <span class="tab-copy"><strong>图搜文</strong><small>上传或选择图片，找到新闻描述</small></span>
+        </button>
+        <div class="tab-note"><span class="pulse"></span>本地实时推理</div>
+      </div>
+
+      <!-- ============ 文搜图 ============ -->
+      <div class="mode-panel active" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+        <div class="field-head">
+          <label for="text-query">描述你想找的画面</label>
+          <span class="field-tip">英文描述效果最佳 · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 检索</span>
+        </div>
+        <div class="text-search-box">
+          <textarea id="text-query" rows="2" maxlength="2000" spellcheck="false" autocomplete="off"
+            placeholder="例如：a panda relaxing at a research base…" aria-describedby="text-counter"></textarea>
+          <button class="primary-btn" id="text-go" type="button">
+            <span class="btn-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>开始检索</span>
+            <span class="btn-loading"><span class="spinner"></span>文本塔编码中…</span>
+          </button>
+        </div>
+        <div class="under-search"><span>查询经 BPE 分词为最多 77 个 token，再由 12 层因果 Transformer 编码为 512 维向量。</span><span id="text-counter">0 / 2000</span></div>
+
+        <div class="quick-block">
+          <div class="quick-head">
+            <div><span class="quick-kicker">OFFICIAL DEMO CASES</span><h3>精选演示语句</h3></div>
+            <span class="quick-hint">来自课程的验收样例 · 点击即填入并检索</span>
+          </div>
+          <div class="example-chips" id="text-examples"></div>
+          <div class="shortcut-row">
+            <span class="shortcut-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.7 10.7c.5.4.8.9.9 1.5l.1.8h5.4l.1-.8c.1-.6.4-1.1.9-1.5A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 19h5M10.2 21.5h3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>自由输入短句</span>
+            <div id="text-shortcuts" class="shortcuts"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 图搜文 ============ -->
+      <div class="mode-panel" id="panel-image" role="tabpanel" aria-labelledby="tab-image" hidden>
+        <div class="image-workspace">
+          <div class="upload-col">
+            <div class="field-head">
+              <span class="label-like">上传一张图片</span>
+              <span class="field-tip">单张 · 最大 10 MB</span>
+            </div>
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="拖入图片、点击选择文件，或将图片拖到此处">
+              <div class="drop-idle" id="drop-idle">
+                <div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <strong>拖入一张图片，或<span>点击选择文件</span></strong>
+                <small>支持 JPG · PNG · WEBP · BMP · GIF · TIFF</small>
+              </div>
+              <div class="drop-preview" id="drop-preview" hidden>
+                <img id="preview-img" alt="待检索的图片预览">
+                <div class="preview-bar"><span id="preview-caption">已选择图片</span><span class="replace-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9m0-5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15m0 5v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>点击更换</span></div>
+                <div class="drop-busy" id="drop-busy"><span class="spinner light"></span><span>图像塔编码中…</span></div>
+              </div>
+              <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif,image/tiff" hidden>
+            </div>
+            <p class="privacy-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8.1 7 10 4.1-1.9 7-5.4 7-10V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2.1 2.1L15.3 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>图片只在本机内存与临时文件中处理，推理后立即删除，不上传到任何外部服务。</p>
+          </div>
+          <div class="gallery-picker">
+            <div class="quick-head picker-head">
+              <div><span class="quick-kicker">CURATED IMAGES</span><h3>或从演示图库选一张</h3></div>
+              <span class="quick-hint">课程精选图搜文样例 · 点击即检索</span>
+            </div>
+            <div class="gallery-strip" id="image-examples"></div>
+            <p class="picker-foot">候选库为 10 条图文记录：模型在全部 10 条「caption + headline」中排序，返回最匹配的 Top-5。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 检索结果 ============ -->
+    <section class="results" id="result-section" aria-live="polite" tabindex="-1" hidden>
+      <div class="results-head">
+        <div>
+          <span class="results-kicker">SIMILARITY RANKING</span>
+          <h2 id="results-heading">检索结果</h2>
+        </div>
+        <div class="result-badges">
+          <span class="result-badge hit-badge" id="hit-badge" hidden></span>
+          <span class="result-badge timing-badge" id="timing-badge"></span>
+        </div>
+      </div>
+
+      <div class="error-box" id="error-box" role="alert" hidden>
+        <span class="error-icon">!</span><div><strong>检索没有完成</strong><p id="error-text"></p></div>
+      </div>
+
+      <div class="loading-box" id="loading-box" hidden>
+        <span class="spinner dark big"></span>
+        <div><strong>纯 NumPy 正在前向计算…</strong><span>编码查询 → 与 10 个候选逐一计算余弦 → 稳定降序排序</span></div>
+      </div>
+
+      <div id="result-body">
+        <div class="query-card" id="query-card">
+          <span class="query-label" id="query-kicker">查询文本</span>
+          <div class="query-content" id="query-display"></div>
+        </div>
+        <div class="results-list" id="results-list"></div>
+        <div class="chart-card" id="chart-card">
+          <div class="chart-head">
+            <div><strong>相似度分数</strong><span>余弦相似度 · 数值越大越相似</span></div>
+            <span class="chart-note">条形长度按本次 Top-5 的最高/最低分归一化，仅作相对比较</span>
+          </div>
+          <div class="score-chart" id="score-chart"></div>
+        </div>
+        <p class="result-footnote"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6m0-9.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>余弦相似度是向量夹角的度量，<b>不是</b>概率或置信度。演示图库是课程精选的 10 条小样例，用于验证图文对齐与检索流程，不代表大规模数据集准确率。</p>
+      </div>
+    </section>
+
+    <!-- ============ 原理解释 ============ -->
+    <section class="how" aria-label="检索流程">
+      <div class="how-head"><div><span class="quick-kicker">HOW IT WORKS</span><h2>一次检索，四步完成</h2></div><p>每一步都能在提交的 <code>image_encoder.py</code>、<code>text_encoder.py</code>、<code>clip.py</code> 中逐行对照。</p></div>
+      <div class="pipeline">
+        <article class="step"><span class="step-no">01</span><div class="step-icon violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.5" fill="currentColor"/><path d="m4 17 5-4.5 3.2 2.7L16 11l4 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div><h3>预处理</h3><p>图片短边缩放到 224、中心裁剪成 <b>3×224×224</b>；文本经 BPE 变成至多 77 个 token。</p></article>
+        <article class="step"><span class="step-no">02</span><div class="step-icon indigo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18.5" cy="17" r="1.6" fill="currentColor"/></svg></div><h3>双塔编码</h3><p>视觉 Transformer 与因果文本 Transformer 各自前向，把图像和文字分别变成 <b>512 维单位向量</b>。</p></article>
+        <article class="step"><span class="step-no">03</span><div class="step-icon pink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16M8 4v16M16 4v16" stroke="currentColor" stroke-width="1.6" opacity=".35"/><path d="M5 17 19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="16" r="2.2" fill="currentColor"/><circle cx="17" cy="8" r="2.2" fill="currentColor"/></svg></div><h3>余弦匹配</h3><p>相似度矩阵 <b>S = E·Tᵀ</b>。单位球面上的点积就是余弦：两个向量方向越一致，分数越高。</p></article>
+        <article class="step"><span class="step-no">04</span><div class="step-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 11h10M5 16h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m16 16 2 2 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>排序返回</h3><p>对每个查询的 10 个候选分数做稳定降序排序，取 <b>Top-5</b>；分数相同时保留图库原顺序。</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner"><span>Project 04 · OpenCLIP ViT-B/32 图文双塔</span><span class="footer-dot"></span><span>NumPy 手写前向 · 无深度学习框架</span><span class="footer-dot"></span><span id="footer-runtime">CPU 本地演示</span></div>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
