@@ -2,10 +2,10 @@
 
 本项目不使用 PyTorch、TensorFlow 或任何自动微分/深度学习框架，只用 **NumPy + Pillow** 在 CPU 上完成 OpenCLIP ViT-B/32 的完整前向：把图片和文本分别编码为 512 维单位向量，再用矩阵乘法与稳定排序实现文搜图、图搜文和对称对比损失。
 
-- 报告：`实验报告_OpenCLIP双塔图文检索.pdf`（SZU 实验报告 LaTeX 模板，共 6 页：封面 1 + **正文 4** + 指导教师批阅页 1；要求在正文 5 页以内）
+- 报告：`实验报告_OpenCLIP双塔图文检索.pdf`（根目录提交用），同一份文件也放在 `report/main.pdf`（与 Project 1 的仓库布局一致）。SZU 实验报告 LaTeX 模板，共 6 页：封面 1 + **正文 4** + 指导教师批阅页 1；要求在正文 5 页以内。
 - 报告 LaTeX 源码：`report/main.tex`（XeLaTeX）
 - GitHub：<https://github.com/yyxbhsj/szu-python-project4-multimodal-clip>
-- 可直接使用的网页：**<http://127.0.0.1:8000>**（本地已启动；重启方法见下方「网页演示」）
+- 可直接使用的网页：双击 `启动网页演示.cmd` 后打开 **<http://127.0.0.1:8000>**（使用方法见下方「网页演示」）
 
 ## 网页演示：OpenCLIP Studio
 
@@ -83,7 +83,9 @@ project4上传/
 ```
 project4上传/
 ├── 实验报告_OpenCLIP双塔图文检索.pdf   # 最终实验报告
-├── report/main.tex                    # 报告 LaTeX 源码（自包含，TikZ 内联画图）
+├── report/
+│   ├── main.pdf                       # 与根目录完全相同的最终报告副本
+│   └── main.tex                       # 报告 LaTeX 源码（自包含，TikZ 内联画图）
 ├── image_encoder.py                   # TODO-01 ~ TODO-06：ViT-B/32 图像塔
 ├── text_encoder.py                    # TODO-07：因果文本塔 + EOT 池化
 ├── clip.py                            # TODO-08 相似度、TODO-09 对称 InfoNCE
